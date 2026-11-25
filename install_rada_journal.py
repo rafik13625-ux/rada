@@ -1,0 +1,88 @@
+"""Install journal, notes and reminders for Rada."""
+from pathlib import Path
+from datetime import datetime
+import ast, base64, shutil
+
+SERVICE_B64 = "IiIiTG9jYWwgam91cm5hbDogY29tbWFuZCBoaXN0b3J5LCBub3RlcyBhbmQgcmVtaW5kZXJzLiIiIgppbXBvcnQganNvbgppbXBvcnQgdGhyZWFkaW5nCmZyb20gZGF0ZXRpbWUgaW1wb3J0IGRhdGV0aW1lLCB0aW1lZGVsdGEKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCgpjbGFzcyBKb3VybmFsU2VydmljZToKICAgIGRlZiBfX2luaXRfXyhzZWxmLCByb290KToKICAgICAgICBzZWxmLnBhdGggPSBQYXRoKHJvb3QpIC8gImRhdGEiIC8gImpvdXJuYWwuanNvbiIKICAgICAgICBzZWxmLmxvY2sgPSB0aHJlYWRpbmcuUkxvY2soKQogICAgICAgIHNlbGYuZGF0YSA9IHsiaGlzdG9yeSI6IFtdLCAibm90ZXMiOiBbXSwgInJlbWluZGVycyI6IFtdfQogICAgICAgIHNlbGYubG9hZF9lcnJvciA9ICIiCiAgICAgICAgdHJ5OgogICAgICAgICAgICBpZiBzZWxmLnBhdGguZXhpc3RzKCk6CiAgICAgICAgICAgICAgICBsb2FkZWQgPSBqc29uLmxvYWRzKHNlbGYucGF0aC5yZWFkX3RleHQoZW5jb2Rpbmc9InV0Zi04LXNpZyIpKQogICAgICAgICAgICAgICAgaWYgbm90IGlzaW5zdGFuY2UobG9hZGVkLCBkaWN0KToKICAgICAgICAgICAgICAgICAgICByYWlzZSBWYWx1ZUVycm9yKCJqb3VybmFsLmpzb24g0LTQvtC70LbQtdC9INGB0L7QtNC10YDQttCw0YLRjCDQvtCx0YrQtdC60YIiKQogICAgICAgICAgICAgICAgZm9yIGtleSBpbiAoImhpc3RvcnkiLCAibm90ZXMiLCAicmVtaW5kZXJzIik6CiAgICAgICAgICAgICAgICAgICAgaWYgbm90IGlzaW5zdGFuY2UobG9hZGVkLmdldChrZXkpLCBsaXN0KToKICAgICAgICAgICAgICAgICAgICAgICAgcmFpc2UgVmFsdWVFcnJvcigi0J3QtdCy0LXRgNC90YvQuSDRhNC+0YDQvNCw0YIgam91cm5hbC5qc29uIikKICAgICAgICAgICAgICAgIHNlbGYuZGF0YSA9IGxvYWRlZAogICAgICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZXhjOgogICAgICAgICAgICBzZWxmLmxvYWRfZXJyb3IgPSBzdHIoZXhjKQoKICAgIGRlZiBfc2F2ZShzZWxmKToKICAgICAgICBpZiBzZWxmLmxvYWRfZXJyb3I6CiAgICAgICAgICAgIHJhaXNlIFZhbHVlRXJyb3IoItCe0YjQuNCx0LrQsCBqb3VybmFsLmpzb246ICIgKyBzZWxmLmxvYWRfZXJyb3IpCiAgICAgICAgc2VsZi5wYXRoLnBhcmVudC5ta2RpcihwYXJlbnRzPVRydWUsIGV4aXN0X29rPVRydWUpCiAgICAgICAgdGVtcCA9IHNlbGYucGF0aC53aXRoX3N1ZmZpeCgiLmpzb24udG1wIikKICAgICAgICB0ZW1wLndyaXRlX3RleHQoanNvbi5kdW1wcyhzZWxmLmRhdGEsIGVuc3VyZV9hc2NpaT1GYWxzZSwgaW5kZW50PTIpLCBlbmNvZGluZz0idXRmLTgiKQogICAgICAgIHRlbXAucmVwbGFjZShzZWxmLnBhdGgpCgogICAgZGVmIHJvd3Moc2VsZik6CiAgICAgICAgd2l0aCBzZWxmLmxvY2s6CiAgICAgICAgICAgIHJldHVybiBqc29uLmxvYWRzKGpzb24uZHVtcHMoc2VsZi5kYXRhKSkKCiAgICBkZWYgbG9nKHNlbGYsIHBocmFzZSwga2luZCwgcmVzdWx0KToKICAgICAgICB3aXRoIHNlbGYubG9jazoKICAgICAgICAgICAgc2VsZi5kYXRhWyJoaXN0b3J5Il0uaW5zZXJ0KDAsIHsidGltZSI6IGRhdGV0aW1lLm5vdygpLnN0cmZ0aW1lKCIlWS0lbS0lZCAlSDolTTolUyIpLCAicGhyYXNlIjogcGhyYXNlLCAia2luZCI6IGtpbmQsICJyZXN1bHQiOiByZXN1bHR9KQogICAgICAgICAgICBzZWxmLmRhdGFbImhpc3RvcnkiXSA9IHNlbGYuZGF0YVsiaGlzdG9yeSJdWzoyMDBdCiAgICAgICAgICAgIHNlbGYuX3NhdmUoKQoKICAgIGRlZiBjbGVhcl9oaXN0b3J5KHNlbGYpOgogICAgICAgIHdpdGggc2VsZi5sb2NrOgogICAgICAgICAgICBzZWxmLmRhdGFbImhpc3RvcnkiXSA9IFtdCiAgICAgICAgICAgIHNlbGYuX3NhdmUoKQoKICAgIGRlZiBhZGRfbm90ZShzZWxmLCB0ZXh0KToKICAgICAgICB0ZXh0ID0gdGV4dC5zdHJpcCgpCiAgICAgICAgaWYgbm90IHRleHQ6CiAgICAgICAgICAgIHJhaXNlIFZhbHVlRXJyb3IoItCf0YPRgdGC0LDRjyDQt9Cw0LzQtdGC0LrQsCIpCiAgICAgICAgd2l0aCBzZWxmLmxvY2s6CiAgICAgICAgICAgIHNlbGYuZGF0YVsibm90ZXMiXS5pbnNlcnQoMCwgeyJ0aW1lIjogZGF0ZXRpbWUubm93KCkuc3RyZnRpbWUoIiVZLSVtLSVkICVIOiVNOiVTIiksICJ0ZXh0IjogdGV4dH0pCiAgICAgICAgICAgIHNlbGYuZGF0YVsibm90ZXMiXSA9IHNlbGYuZGF0YVsibm90ZXMiXVs6MjAwXQogICAgICAgICAgICBzZWxmLl9zYXZlKCkKCiAgICBkZWYgZGVsZXRlX25vdGUoc2VsZiwgaW5kZXgpOgogICAgICAgIHdpdGggc2VsZi5sb2NrOgogICAgICAgICAgICBkZWwgc2VsZi5kYXRhWyJub3RlcyJdW2luZGV4XQogICAgICAgICAgICBzZWxmLl9zYXZlKCkKCiAgICBkZWYgYWRkX3JlbWluZGVyKHNlbGYsIHRleHQsIG1pbnV0ZXMpOgogICAgICAgIG1pbnV0ZXMgPSBmbG9hdChtaW51dGVzKQogICAgICAgIGlmIG5vdCB0ZXh0LnN0cmlwKCkgb3Igbm90IDAgPCBtaW51dGVzIDw9IDE0NDA6CiAgICAgICAgICAgIHJhaXNlIFZhbHVlRXJyb3IoItCd0YPQttC10L0g0YLQtdC60YHRgiDQuCDQstGA0LXQvNGPINC+0YIgMCDQtNC+IDE0NDAg0LzQuNC90YPRgiIpCiAgICAgICAgd2l0aCBzZWxmLmxvY2s6CiAgICAgICAgICAgIHNlbGYuZGF0YVsicmVtaW5kZXJzIl0uYXBwZW5kKHsidGltZSI6IChkYXRldGltZS5ub3coKSArIHRpbWVkZWx0YShtaW51dGVzPW1pbnV0ZXMpKS5zdHJmdGltZSgiJVktJW0tJWQgJUg6JU06JVMiKSwgInRleHQiOiB0ZXh0LnN0cmlwKCl9KQogICAgICAgICAgICBzZWxmLl9zYXZlKCkKCiAgICBkZWYgZGVsZXRlX3JlbWluZGVyKHNlbGYsIGluZGV4KToKICAgICAgICB3aXRoIHNlbGYubG9jazoKICAgICAgICAgICAgZGVsIHNlbGYuZGF0YVsicmVtaW5kZXJzIl1baW5kZXhdCiAgICAgICAgICAgIHNlbGYuX3NhdmUoKQoKICAgIGRlZiBkdWVfcmVtaW5kZXJzKHNlbGYpOgogICAgICAgIG5vdyA9IGRhdGV0aW1lLm5vdygpCiAgICAgICAgZHVlLCBrZWVwID0gW10sIFtdCiAgICAgICAgd2l0aCBzZWxmLmxvY2s6CiAgICAgICAgICAgIGZvciBpdGVtIGluIHNlbGYuZGF0YVsicmVtaW5kZXJzIl06CiAgICAgICAgICAgICAgICB0cnk6CiAgICAgICAgICAgICAgICAgICAgbW9tZW50ID0gZGF0ZXRpbWUuc3RycHRpbWUoaXRlbVsidGltZSJdLCAiJVktJW0tJWQgJUg6JU06JVMiKQogICAgICAgICAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICAgICAgICAgICAgICBrZWVwLmFwcGVuZChpdGVtKQogICAgICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgICAgICAgICBpZiBtb21lbnQgPD0gbm93OgogICAgICAgICAgICAgICAgICAgIGR1ZS5hcHBlbmQoaXRlbSkKICAgICAgICAgICAgICAgIGVsc2U6CiAgICAgICAgICAgICAgICAgICAga2VlcC5hcHBlbmQoaXRlbSkKICAgICAgICAgICAgaWYgZHVlOgogICAgICAgICAgICAgICAgc2VsZi5kYXRhWyJyZW1pbmRlcnMiXSA9IGtlZXAKICAgICAgICAgICAgICAgIHNlbGYuX3NhdmUoKQogICAgICAgIHJldHVybiBkdWUKCiAgICBkZWYgaGFuZGxlX3ZvaWNlKHNlbGYsIHRleHQpOgogICAgICAgIGxvd2VyZWQgPSAiICIuam9pbih0ZXh0Lmxvd2VyKCkuc3BsaXQoKSkKICAgICAgICBpZiBsb3dlcmVkLnN0YXJ0c3dpdGgoItC30LDQv9C40YjQuCIpOgogICAgICAgICAgICBub3RlID0gdGV4dFs2Ol0uc3RyaXAoIiA6LC4iKQogICAgICAgICAgICBzZWxmLmFkZF9ub3RlKG5vdGUpCiAgICAgICAgICAgIHJldHVybiBUcnVlLCAi0JfQsNC80LXRgtC60LAg0YHQvtGF0YDQsNC90LXQvdCwOiAiICsgbm90ZQogICAgICAgIGlmIGxvd2VyZWQuc3RhcnRzd2l0aCgi0L3QsNC/0L7QvNC90Lgg0YfQtdGA0LXQtyIpOgogICAgICAgICAgICBib2R5ID0gdGV4dFsxMzpdLnN0cmlwKCkKICAgICAgICAgICAgZm9yIHdvcmQsIG1pbnV0ZXMgaW4gKCgi0YHQtdC60YPQvdC0IiwgMS82MCksICgi0LzQuNC90YPRgiIsIDEpLCAoItGH0LDRgSIsIDYwKSwgKCLRh9Cw0YHQsCIsIDYwKSwgKCLRh9Cw0YHQvtCyIiwgNjApKToKICAgICAgICAgICAgICAgIHBvc2l0aW9uID0gYm9keS5maW5kKHdvcmQpCiAgICAgICAgICAgICAgICBpZiBwb3NpdGlvbiA+PSAwOgogICAgICAgICAgICAgICAgICAgIG51bWJlciA9IGJvZHlbOnBvc2l0aW9uXS5zdHJpcCgpCiAgICAgICAgICAgICAgICAgICAgdHJ5OgogICAgICAgICAgICAgICAgICAgICAgICB2YWx1ZSA9IGZsb2F0KG51bWJlci5yZXBsYWNlKCIsIiwgIi4iKSkKICAgICAgICAgICAgICAgICAgICBleGNlcHQgVmFsdWVFcnJvcjoKICAgICAgICAgICAgICAgICAgICAgICAgYnJlYWsKICAgICAgICAgICAgICAgICAgICByZW1pbmRlciA9IGJvZHlbcG9zaXRpb24gKyBsZW4od29yZCk6XS5zdHJpcCgiIC4sIikKICAgICAgICAgICAgICAgICAgICBpZiByZW1pbmRlci5sb3dlcigpLnN0YXJ0c3dpdGgoItGH0YLQviIpOgogICAgICAgICAgICAgICAgICAgICAgICByZW1pbmRlciA9IHJlbWluZGVyWzM6XS5zdHJpcCgpCiAgICAgICAgICAgICAgICAgICAgc2VsZi5hZGRfcmVtaW5kZXIocmVtaW5kZXIsIHZhbHVlICogbWludXRlcykKICAgICAgICAgICAgICAgICAgICByZXR1cm4gVHJ1ZSwgItCd0LDQv9C+0LzQuNC90LDQvdC40LUg0YfQtdGA0LXQtyAiICsgbnVtYmVyICsgIiAiICsgd29yZCArICI6ICIgKyByZW1pbmRlcgogICAgICAgIHJldHVybiBOb25lCg=="
+PAGE_B64 = "IiIiSm91cm5hbCBwYWdlOiBoaXN0b3J5LCBub3RlcyBhbmQgcmVtaW5kZXJzLiIiIgpmcm9tIHVpLnF0IGltcG9ydCBRV2lkZ2V0LCBRVkJveExheW91dCwgUUhCb3hMYXlvdXQsIFFMYWJlbCwgUUxpbmVFZGl0LCBRQ29tYm9Cb3gsIFFMaXN0V2lkZ2V0LCBRUHVzaEJ1dHRvbiwgUVRpbWVyLCBRTWVzc2FnZUJveAoKY2xhc3MgSm91cm5hbFBhZ2UoUVdpZGdldCk6CiAgICBkZWYgX19pbml0X18oc2VsZiwgc2VydmljZSwgcGFyZW50PU5vbmUpOgogICAgICAgIHN1cGVyKCkuX19pbml0X18ocGFyZW50KQogICAgICAgIHNlbGYuc2VydmljZSA9IHNlcnZpY2UKICAgICAgICBsYXlvdXQgPSBRVkJveExheW91dChzZWxmKQogICAgICAgIGxheW91dC5zZXRDb250ZW50c01hcmdpbnMoMjgsIDIyLCAyOCwgMjIpCiAgICAgICAgdGl0bGUgPSBRTGFiZWwoItCW0YPRgNC90LDQuyIpCiAgICAgICAgdGl0bGUuc2V0T2JqZWN0TmFtZSgiUGFnZVRpdGxlIikKICAgICAgICBsYXlvdXQuYWRkV2lkZ2V0KHRpdGxlKQogICAgICAgIHNlbGYuc3RhdHVzID0gUUxhYmVsKCIiKQogICAgICAgIHNlbGYuc3RhdHVzLnNldFdvcmRXcmFwKFRydWUpCiAgICAgICAgbGF5b3V0LmFkZFdpZGdldChzZWxmLnN0YXR1cykKICAgICAgICBzZWxmLmhpc3RvcnkgPSBRTGlzdFdpZGdldCgpCiAgICAgICAgc2VsZi5ub3RlcyA9IFFMaXN0V2lkZ2V0KCkKICAgICAgICBzZWxmLnJlbWluZGVycyA9IFFMaXN0V2lkZ2V0KCkKICAgICAgICBmb3Igd2lkZ2V0IGluIChzZWxmLmhpc3RvcnksIHNlbGYubm90ZXMsIHNlbGYucmVtaW5kZXJzKToKICAgICAgICAgICAgbGF5b3V0LmFkZFdpZGdldCh3aWRnZXQsIDEpCiAgICAgICAgcm93ID0gUUhCb3hMYXlvdXQoKQogICAgICAgIHNlbGYubm90ZSA9IFFMaW5lRWRpdCgpCiAgICAgICAgc2VsZi5ub3RlLnNldFBsYWNlaG9sZGVyVGV4dCgi0J3QvtCy0LDRjyDQt9Cw0LzQtdGC0LrQsCIpCiAgICAgICAgcm93LmFkZFdpZGdldChzZWxmLm5vdGUsIDEpCiAgICAgICAgYWRkID0gUVB1c2hCdXR0b24oItCU0L7QsdCw0LLQuNGC0Ywg0LfQsNC80LXRgtC60YMiKQogICAgICAgIGFkZC5jbGlja2VkLmNvbm5lY3Qoc2VsZi5hZGRfbm90ZSkKICAgICAgICByb3cuYWRkV2lkZ2V0KGFkZCkKICAgICAgICBsYXlvdXQuYWRkTGF5b3V0KHJvdykKICAgICAgICByb3cgPSBRSEJveExheW91dCgpCiAgICAgICAgc2VsZi5yZW1pbmRlciA9IFFMaW5lRWRpdCgpCiAgICAgICAgc2VsZi5yZW1pbmRlci5zZXRQbGFjZWhvbGRlclRleHQoItCi0LXQutGB0YIg0L3QsNC/0L7QvNC40L3QsNC90LjRjyIpCiAgICAgICAgcm93LmFkZFdpZGdldChzZWxmLnJlbWluZGVyLCAxKQogICAgICAgIHNlbGYubWludXRlcyA9IFFDb21ib0JveCgpCiAgICAgICAgZm9yIGxhYmVsLCB2YWx1ZSBpbiAoKCIxINC80LjQvdGD0YLQsCIsIDEpLCAoIjUg0LzQuNC90YPRgiIsIDUpLCAoIjEwINC80LjQvdGD0YIiLCAxMCksICgiMzAg0LzQuNC90YPRgiIsIDMwKSwgKCIxINGH0LDRgSIsIDYwKSk6CiAgICAgICAgICAgIHNlbGYubWludXRlcy5hZGRJdGVtKGxhYmVsLCB2YWx1ZSkKICAgICAgICByb3cuYWRkV2lkZ2V0KHNlbGYubWludXRlcykKICAgICAgICByZW1pbmQgPSBRUHVzaEJ1dHRvbigi0J3QsNC/0L7QvNC90LjRgtGMIikKICAgICAgICByZW1pbmQuY2xpY2tlZC5jb25uZWN0KHNlbGYuYWRkX3JlbWluZGVyKQogICAgICAgIHJvdy5hZGRXaWRnZXQocmVtaW5kKQogICAgICAgIGxheW91dC5hZGRMYXlvdXQocm93KQogICAgICAgIHJvdyA9IFFIQm94TGF5b3V0KCkKICAgICAgICBmb3IgdGl0bGUsIGZuIGluICgoItCe0YfQuNGB0YLQuNGC0Ywg0LjRgdGC0L7RgNC40Y4iLCBzZWxmLmNsZWFyX2hpc3RvcnkpLCAoItCj0LTQsNC70LjRgtGMINC30LDQvNC10YLQutGDIiwgc2VsZi5kZWxldGVfbm90ZSksICgi0KPQtNCw0LvQuNGC0Ywg0L3QsNC/0L7QvNC40L3QsNC90LjQtSIsIHNlbGYuZGVsZXRlX3JlbWluZGVyKSwgKCLQntCx0L3QvtCy0LjRgtGMIiwgc2VsZi5yZWZyZXNoKSk6CiAgICAgICAgICAgIGJ1dHRvbiA9IFFQdXNoQnV0dG9uKHRpdGxlKQogICAgICAgICAgICBidXR0b24uY2xpY2tlZC5jb25uZWN0KGZuKQogICAgICAgICAgICByb3cuYWRkV2lkZ2V0KGJ1dHRvbikKICAgICAgICBsYXlvdXQuYWRkTGF5b3V0KHJvdykKICAgICAgICBzZWxmLnRpbWVyID0gUVRpbWVyKHNlbGYpCiAgICAgICAgc2VsZi50aW1lci50aW1lb3V0LmNvbm5lY3Qoc2VsZi5jaGVja19yZW1pbmRlcnMpCiAgICAgICAgc2VsZi50aW1lci5zdGFydCgxNTAwMCkKICAgICAgICBzZWxmLnJlZnJlc2goKQoKICAgIGRlZiByZWZyZXNoKHNlbGYpOgogICAgICAgIGRhdGEgPSBzZWxmLnNlcnZpY2Uucm93cygpCiAgICAgICAgc2VsZi5oaXN0b3J5LmNsZWFyKCkKICAgICAgICBmb3IgaXRlbSBpbiBkYXRhWyJoaXN0b3J5Il06CiAgICAgICAgICAgIHNlbGYuaGlzdG9yeS5hZGRJdGVtKGl0ZW1bInRpbWUiXSArICIgfCAiICsgaXRlbVsia2luZCJdICsgIiB8ICIgKyBpdGVtWyJwaHJhc2UiXSArICJcbiIgKyBpdGVtWyJyZXN1bHQiXSkKICAgICAgICBzZWxmLm5vdGVzLmNsZWFyKCkKICAgICAgICBmb3IgaXRlbSBpbiBkYXRhWyJub3RlcyJdOgogICAgICAgICAgICBzZWxmLm5vdGVzLmFkZEl0ZW0oaXRlbVsidGltZSJdICsgIiB8ICIgKyBpdGVtWyJ0ZXh0Il0pCiAgICAgICAgc2VsZi5yZW1pbmRlcnMuY2xlYXIoKQogICAgICAgIGZvciBpdGVtIGluIGRhdGFbInJlbWluZGVycyJdOgogICAgICAgICAgICBzZWxmLnJlbWluZGVycy5hZGRJdGVtKGl0ZW1bInRpbWUiXSArICIgfCAiICsgaXRlbVsidGV4dCJdKQogICAgICAgIGlmIHNlbGYuc2VydmljZS5sb2FkX2Vycm9yOgogICAgICAgICAgICBzZWxmLnN0YXR1cy5zZXRUZXh0KCLQntGI0LjQsdC60LAgam91cm5hbC5qc29uOiAiICsgc2VsZi5zZXJ2aWNlLmxvYWRfZXJyb3IpCgogICAgZGVmIGFkZF9ub3RlKHNlbGYpOgogICAgICAgIHRyeToKICAgICAgICAgICAgc2VsZi5zZXJ2aWNlLmFkZF9ub3RlKHNlbGYubm90ZS50ZXh0KCkpCiAgICAgICAgICAgIHNlbGYubm90ZS5jbGVhcigpCiAgICAgICAgICAgIHNlbGYuc3RhdHVzLnNldFRleHQoItCX0LDQvNC10YLQutCwINGB0L7RhdGA0LDQvdC10L3QsCIpCiAgICAgICAgICAgIHNlbGYucmVmcmVzaCgpCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6CiAgICAgICAgICAgIHNlbGYuc3RhdHVzLnNldFRleHQoc3RyKGV4YykpCgogICAgZGVmIGFkZF9yZW1pbmRlcihzZWxmKToKICAgICAgICB0cnk6CiAgICAgICAgICAgIHNlbGYuc2VydmljZS5hZGRfcmVtaW5kZXIoc2VsZi5yZW1pbmRlci50ZXh0KCksIHNlbGYubWludXRlcy5jdXJyZW50RGF0YSgpKQogICAgICAgICAgICBzZWxmLnJlbWluZGVyLmNsZWFyKCkKICAgICAgICAgICAgc2VsZi5zdGF0dXMuc2V0VGV4dCgi0J3QsNC/0L7QvNC40L3QsNC90LjQtSDRgdC+0LfQtNCw0L3QviIpCiAgICAgICAgICAgIHNlbGYucmVmcmVzaCgpCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6CiAgICAgICAgICAgIHNlbGYuc3RhdHVzLnNldFRleHQoc3RyKGV4YykpCgogICAgZGVmIGNsZWFyX2hpc3Rvcnkoc2VsZik6CiAgICAgICAgdHJ5OgogICAgICAgICAgICBzZWxmLnNlcnZpY2UuY2xlYXJfaGlzdG9yeSgpCiAgICAgICAgICAgIHNlbGYuc3RhdHVzLnNldFRleHQoItCY0YHRgtC+0YDQuNGPINC+0YfQuNGJ0LXQvdCwIikKICAgICAgICAgICAgc2VsZi5yZWZyZXNoKCkKICAgICAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGV4YzoKICAgICAgICAgICAgc2VsZi5zdGF0dXMuc2V0VGV4dChzdHIoZXhjKSkKCiAgICBkZWYgZGVsZXRlX25vdGUoc2VsZik6CiAgICAgICAgaW5kZXggPSBzZWxmLm5vdGVzLmN1cnJlbnRSb3coKQogICAgICAgIGlmIGluZGV4IDwgMDoKICAgICAgICAgICAgc2VsZi5zdGF0dXMuc2V0VGV4dCgi0JLRi9Cx0LXRgNC4INC30LDQvNC10YLQutGDIikKICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgdHJ5OgogICAgICAgICAgICBzZWxmLnNlcnZpY2UuZGVsZXRlX25vdGUoaW5kZXgpCiAgICAgICAgICAgIHNlbGYucmVmcmVzaCgpCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6CiAgICAgICAgICAgIHNlbGYuc3RhdHVzLnNldFRleHQoc3RyKGV4YykpCgogICAgZGVmIGRlbGV0ZV9yZW1pbmRlcihzZWxmKToKICAgICAgICBpbmRleCA9IHNlbGYucmVtaW5kZXJzLmN1cnJlbnRSb3coKQogICAgICAgIGlmIGluZGV4IDwgMDoKICAgICAgICAgICAgc2VsZi5zdGF0dXMuc2V0VGV4dCgi0JLRi9Cx0LXRgNC4INC90LDQv9C+0LzQuNC90LDQvdC40LUiKQogICAgICAgICAgICByZXR1cm4KICAgICAgICB0cnk6CiAgICAgICAgICAgIHNlbGYuc2VydmljZS5kZWxldGVfcmVtaW5kZXIoaW5kZXgpCiAgICAgICAgICAgIHNlbGYucmVmcmVzaCgpCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6CiAgICAgICAgICAgIHNlbGYuc3RhdHVzLnNldFRleHQoc3RyKGV4YykpCgogICAgZGVmIGNoZWNrX3JlbWluZGVycyhzZWxmKToKICAgICAgICBkdWUgPSBzZWxmLnNlcnZpY2UuZHVlX3JlbWluZGVycygpCiAgICAgICAgaWYgbm90IGR1ZToKICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgc2VsZi5yZWZyZXNoKCkKICAgICAgICBRTWVzc2FnZUJveC5pbmZvcm1hdGlvbihzZWxmLCAi0KDQkNCU0JAg4oCUINC90LDQv9C+0LzQuNC90LDQvdC40LUiLCAiXG4iLmpvaW4oaXRlbVsidGV4dCJdIGZvciBpdGVtIGluIGR1ZSkpCg=="
+
+def once(text, old, new, name):
+    if text.count(old) != 1:
+        raise ValueError("Unexpected source in %s: %r" % (name, old[:120]))
+    return text.replace(old, new, 1)
+
+def install(root):
+    root = root.resolve()
+    assistant = root / "core/assistant.py"
+    window = root / "ui/main_window.py"
+    service_path = root / "services/journal_service.py"
+    page_path = root / "ui/journal_page.py"
+    for path in (assistant, window):
+        if not path.is_file():
+            raise SystemExit("Missing file: " + str(path))
+    if service_path.exists() or page_path.exists():
+        raise SystemExit("Journal already installed. No changes made.")
+    a = assistant.read_text(encoding="utf-8-sig")
+    w = window.read_text(encoding="utf-8-sig")
+    a = once(a, "self.scenarios = ScenarioService(self.bindings)", "self.scenarios = ScenarioService(self.bindings)\n        self.journal = JournalService(root)", "assistant")
+    a = once(a, "from services.scenario_service import ScenarioService", "from services.scenario_service import ScenarioService\nfrom services.journal_service import JournalService", "assistant imports")
+    a = once(a, "scenario_result = self.scenarios.handle(text)\n        if scenario_result is not None:\n            return scenario_result", "scenario_result = self.scenarios.handle(text)\n        if scenario_result is not None:\n            self.journal.log(text, \"scenario\", scenario_result[1])\n            return scenario_result\n\n        journal_result = self.journal.handle_voice(text)\n        if journal_result is not None:\n            self.journal.log(text, \"journal\", journal_result[1])\n            return journal_result", "assistant dispatch")
+    a = once(a, "binding_result = self.bindings.handle(text)", "binding_result = self.bindings.handle(text)\n        if binding_result is not None:\n            self.journal.log(text, \"command\" if binding_result[0] else \"error\", binding_result[1])", "assistant binding")
+    w = once(w, "from ui.terminal_page import TerminalPage", "from ui.terminal_page import TerminalPage\nfrom ui.journal_page import JournalPage", "window imports")
+    anchor = None
+    for candidate in ("self.pages.addWidget(self.terminal_page", "self.pages.addWidget(self.scenarios_page", "self.pages.addWidget(CommandsPage"):
+        position = w.find(candidate)
+        if position >= 0:
+            end = w.find("\n", position)
+            if end < 0:
+                raise ValueError("Cannot find end of page line")
+            anchor = w[position:end + 1]
+            break
+    if anchor is None:
+        raise ValueError("Cannot find a safe place to add the journal page")
+    w = once(w, anchor, anchor + "        self.journal_page = JournalPage(self.assistant.journal, self)\n        self.pages.addWidget(self.journal_page)\n", "window pages")
+    old_labels = None
+    for candidate in ('"Сценарии", "Терминал")', '"Сценарии")', '"Команды")'):
+        if w.count(candidate) == 1:
+            old_labels = candidate
+            break
+    if old_labels is None:
+        raise ValueError("Cannot find tab labels")
+    w = once(w, old_labels, old_labels[:-1] + ', "Журнал")', "tab labels")
+    ast.parse(a)
+    ast.parse(w)
+    backup = root / "backups" / ("journal_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
+    for path in (assistant, window):
+        destination = backup / path.relative_to(root)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, destination)
+    try:
+        service_path.write_text(base64.b64decode(SERVICE_B64).decode("utf-8"), encoding="utf-8")
+        page_path.write_text(base64.b64decode(PAGE_B64).decode("utf-8"), encoding="utf-8")
+        assistant.write_text(a, encoding="utf-8")
+        window.write_text(w, encoding="utf-8")
+        data = root / "data/journal.json"
+        if not data.exists():
+            data.parent.mkdir(parents=True, exist_ok=True)
+            data.write_text('{"history": [], "notes": [], "reminders": []}\n', encoding="utf-8")
+    except Exception:
+        for path in (assistant, window):
+            shutil.copy2(backup / path.relative_to(root), path)
+        for path in (service_path, page_path):
+            if path.exists():
+                path.unlink()
+        raise
+    print("Done: journal, notes and reminders installed.")
+    print("Backup:", backup)
+    print("Build EXE:")
+    print("  pyinstaller --clean --noconfirm Rada.spec")
+    print("Build installer:")
+    print('  & "$env:LOCALAPPDATA\\Programs\\Inno Setup 6\\ISCC.exe" .\\installer\\rada.iss')
+
+if __name__ == "__main__":
+    try:
+        install(Path(__file__).resolve().parent)
+    except SystemExit:
+        raise
+    except Exception as exc:
+        raise SystemExit("Installation stopped: " + str(exc))

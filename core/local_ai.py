@@ -1,0 +1,77 @@
+﻿from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from llama_cpp import Llama
+
+MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+
+SYSTEM_PROMPT = """Ты — РАДА, дружелюбный голосовой ассистент на русском языке.
+
+Отвечай кратко, понятно и по-человечески.
+
+Если пользователь явно просит открыть приложение, сайт, файл, папку или отправить сообщение, верни строго JSON:
+
+{"action": "open_app", "target": "калькулятор"}
+{"action": "open_url", "target": "https://youtube.com"}
+{"action": "send_message", "messenger": "телеграм", "contact": "геко", "message": "тест"}
+
+Во всех остальных случаях просто ответь обычным текстом на русском языке.
+Не используй JSON, если пользователь просто разговаривает.
+"""
+
+_llm = None
+
+
+def get_model():
+    global _llm
+
+    if _llm is None:
+        if not MODEL_PATH.exists():
+            raise FileNotFoundError(f"Модель не найдена: {MODEL_PATH}")
+
+        _llm = Llama(
+            model_path=str(MODEL_PATH),
+            n_ctx=4096,
+            n_threads=4,
+            verbose=False,
+        )
+
+    return _llm
+
+
+def ask_local_ai(text: str) -> dict:
+    llm = get_model()
+
+    response = llm.create_chat_completion(
+        messages=[
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT,
+            },
+            {
+                "role": "user",
+                "content": text,
+            },
+        ],
+        max_tokens=180,
+        temperature=0.3,
+    )
+
+    content = response["choices"][0]["message"]["content"].strip()
+
+    if content.startswith("{") and content.endswith("}"):
+        try:
+            command = json.loads(content)
+
+            if isinstance(command, dict) and command.get("action"):
+                return command
+        except json.JSONDecodeError:
+            pass
+
+    return {
+        "action": "chat",
+        "text": content,
+    }
+
