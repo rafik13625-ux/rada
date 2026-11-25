@@ -1,4 +1,4 @@
-﻿"""
+"""
 ui/main_window.py — интерфейс РАДЫ.
 
 Вкладки:
@@ -25,6 +25,7 @@ from ui.qt import (
     QVBoxLayout, QWidget, pyqtSignal, QKeySequenceEdit, QKeySequence
 )
 from voice.listener import VoiceListener
+from services.startup_service import disable_autostart, enable_autostart, is_autostart_enabled
 from services.update_service import check_updates
 from ui.commands_page import CommandsPage
 from ui.scenarios_page import ScenariosPage
@@ -177,6 +178,7 @@ def make_bubble(text: str, who: str) -> QWidget:
 class MainWindow(QWidget):
     def __init__(self, assistant: Assistant | None = None):
         super().__init__()
+        self._really_exit = False
         from core.assistant import load_settings
 
         self.assistant = assistant or Assistant()
@@ -679,6 +681,15 @@ class MainWindow(QWidget):
         self.f_tts.setChecked(self.s["tts_enabled"])
         layout.addWidget(self.f_tts)
 
+        self.f_start_windows = QCheckBox("Запускать РАДУ вместе с Windows")
+        self.f_start_windows.setChecked(bool(self.s.get("start_with_windows", False)))
+        self.f_start_windows.toggled.connect(self.on_autostart_changed)
+        layout.addWidget(self.f_start_windows)
+
+        self.f_start_minimized = QCheckBox("Запускать свернуто в трей")
+        self.f_start_minimized.setChecked(bool(self.s.get("start_minimized", False)))
+        layout.addWidget(self.f_start_minimized)
+
         self.f_ollama = QCheckBox(
             "Отвечать через нейросеть Ollama, если команда не найдена"
         )
@@ -896,6 +907,8 @@ class MainWindow(QWidget):
                 "whisper_model": self.f_whisper_model.currentData(),
                 "microphone_device": self.f_microphone.currentData(),
                 "tts_enabled": self.f_tts.isChecked(),
+                "start_with_windows": self.f_start_windows.isChecked(),
+                "start_minimized": self.f_start_minimized.isChecked(),
                 "ollama_enabled": self.f_ollama.isChecked(),
                 "ollama_model": self.f_ollama_model.text().strip() or "llama3",
                 "ai_max_tokens": self.f_ai_tokens.value(),
@@ -919,16 +932,26 @@ class MainWindow(QWidget):
         task.start()
 
     def closeEvent(self, event):
+        if hasattr(self, "tray") and self.tray.tray_available and not self._really_exit:
+            event.ignore()
+            self.tray.hide_to_tray()
+            return
+
         self.assistant.scenarios.stop()
         scenario_task = self.scenarios_page.task
+
         if scenario_task is not None:
             scenario_task.wait()
+
         if self.listener:
             self.listener.stop()
             self.listener.wait()
 
         if hasattr(self, "hotkeys"):
             self.hotkeys.stop()
+
+        if hasattr(self, "tray"):
+            self.tray.close()
 
         super().closeEvent(event)
 
@@ -942,3 +965,35 @@ class MainWindow(QWidget):
 
 
 
+
+
+    def toggle_microphone_from_tray(self):
+        enabled = not self.micbtn.isChecked()
+        self.togglemic(enabled)
+
+    def exit_from_tray(self):
+        self._really_exit = True
+        self.close()
+
+    def show_update_message(self, message):
+        if hasattr(self, "tray"):
+            self.tray.show_message("Обновление РАДЫ", message)
+        else:
+            QMessageBox.information(self, "Обновление РАДЫ", message)
+
+
+    def on_autostart_changed(self, enabled):
+        if enabled:
+            result = enable_autostart()
+            self.sidebar_status.setText(
+                "Автозапуск включён" if result else "Не удалось включить автозапуск"
+            )
+        else:
+            result = disable_autostart()
+            self.sidebar_status.setText(
+                "Автозапуск выключён" if result else "Не удалось выключить автозапуск"
+            )
+
+        self.s["start_with_windows"] = self.f_start_windows.isChecked()
+        self.s["start_minimized"] = self.f_start_minimized.isChecked()
+        save_settings(self.s)
