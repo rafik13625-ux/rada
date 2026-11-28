@@ -1,4 +1,4 @@
-﻿"""
+"""
 core/ai_service.py — обычное общение и команды через локальную Ollama.
 """
 
@@ -8,7 +8,7 @@ import json
 import re
 
 import requests
-from core.local_ai import ask_local_ai
+from core.local_ai import ask_local_ai, build_system_prompt
 
 from pathlib import Path
 
@@ -49,7 +49,7 @@ def ask_ollama(text: str) -> dict:
     payload = {
         "model": MODEL_NAME,
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": build_system_prompt(SYSTEM_PROMPT)},
             {"role": "user", "content": text},
         ],
         "stream": False,

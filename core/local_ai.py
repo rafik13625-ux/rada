@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -22,6 +22,27 @@ SYSTEM_PROMPT = """Ты — РАДА, дружелюбный голосовой 
 """
 
 _llm = None
+
+
+def build_system_prompt(base: str) -> str:
+    try:
+        from services.memory_service import MemoryService
+
+        root = Path(__file__).resolve().parent.parent
+        facts = [f for f in MemoryService(root).all_facts() if str(f).strip()]
+    except Exception:
+        return base
+
+    if not facts:
+        return base
+
+    lines = "\n".join(f"- {f}" for f in facts[-20:])
+    return (
+        base
+        + "\nЧто ты знаешь о пользователе (учитывай это в ответах):\n"
+        + lines
+        + "\n"
+    )
 
 
 def get_model():
@@ -48,7 +69,7 @@ def ask_local_ai(text: str) -> dict:
         messages=[
             {
                 "role": "system",
-                "content": SYSTEM_PROMPT,
+                "content": build_system_prompt(SYSTEM_PROMPT),
             },
             {
                 "role": "user",
