@@ -1013,7 +1013,13 @@ class MainWindow(QWidget):
         self.togglemic(enabled)
 
     def exit_from_tray(self):
+        import os
+        import threading
+
         self._really_exit = True
+        killer = threading.Timer(3.0, lambda: os._exit(0))
+        killer.daemon = True
+        killer.start()
         self.close()
 
     def show_update_message(self, message):
