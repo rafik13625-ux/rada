@@ -21,6 +21,7 @@ from apps.app_finder import AppIndex
 from core.ai_service import ask_ollama
 from core.system_commands import handle_system_command
 from services.messenger import MESSENGERS, find_messenger, send_message
+from core.param_commands import ParamCommands
 
 SETTINGS_FILE = Path(__file__).resolve().parent.parent / "data" / "settings.json"
 
@@ -35,6 +36,7 @@ DEFAULT_SETTINGS = {
     "ollama_model": "llama3.2:3b",
     "ollama_url": "http://localhost:11434/api/chat",
     "theme_accent": "#7c5cff",
+    "search_engine": "yandex",
     "hotkeys": {
         "микрофон": "ctrl+alt+m",
         "настройки": "ctrl+alt+o",
@@ -154,6 +156,7 @@ class Assistant:
         self.scenarios = ScenarioService(self.bindings)
         self.journal = JournalService(Path(__file__).resolve().parents[1])
         self.speaker = Speaker()
+        self.param_commands = ParamCommands(self, SITES)
 
     def toggle_microphone(self) -> str:
         self.microphone_enabled = not self.microphone_enabled
@@ -246,6 +249,12 @@ class Assistant:
             self.journal.log(text, "command" if binding_result[0] else "error", binding_result[1])
         if binding_result is not None:
             return binding_result
+
+        param_result = self.param_commands.handle(text)
+
+        if param_result is not None:
+            self.journal.log(text, "command" if param_result[0] else "error", param_result[1])
+            return param_result
 
         message_result = self._handle_message(text)
 
