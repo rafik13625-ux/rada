@@ -217,10 +217,17 @@ class MainWindow(QWidget):
         root.addWidget(self.pages, 1)
 
         self._switch(0)
+        history = getattr(self.assistant, "chat_history", None)
+        if history is not None:
+            for item in history.load(50):
+                self.add_message(
+                    item.get("text", ""), item.get("who", "rada"), save=False
+                )
         self.add_message(
             "Привет! Я Рада. Скажи «Рада, открой телеграм» "
             "или напиши команду ниже.",
             "rada",
+            save=False,
         )
         self._run(self.assistant.apps.load_or_scan, callback=self._on_scanned)
 
@@ -380,8 +387,12 @@ class MainWindow(QWidget):
 
         return page
 
-    def add_message(self, text: str, who: str):
+    def add_message(self, text: str, who: str, save: bool = True):
         self.chat_lay.addWidget(make_bubble(text, who))
+
+        history = getattr(self.assistant, "chat_history", None)
+        if save and history is not None:
+            history.add(who, text)
 
         QTimer.singleShot(
             30,
@@ -780,6 +791,9 @@ class MainWindow(QWidget):
         self.update_button = QPushButton("Проверить обновления")
         self.update_button.clicked.connect(self.check_updates)
         layout.addWidget(self.update_button)
+        self.clear_history_button = QPushButton("Очистить историю чата")
+        self.clear_history_button.clicked.connect(self.clear_chat_history)
+        layout.addWidget(self.clear_history_button)
         layout.addSpacing(8)
         save.clicked.connect(self.save_settings)
 
@@ -954,6 +968,26 @@ class MainWindow(QWidget):
             self.tray.close()
 
         super().closeEvent(event)
+
+    def clear_chat_history(self):
+        buttons = getattr(QMessageBox, "StandardButton", QMessageBox)
+        answer = QMessageBox.question(
+            self, "РАДА", "Удалить всю историю чата?",
+            buttons.Yes | buttons.No,
+        )
+        if answer != buttons.Yes:
+            return
+
+        self.assistant.chat_history.clear()
+
+        for index in reversed(range(self.chat_lay.count())):
+            widget = self.chat_lay.itemAt(index).widget()
+            if widget is not None:
+                self.chat_lay.takeAt(index)
+                widget.deleteLater()
+
+        self.add_message("История чата очищена.", "rada", save=False)
+        self.sidebar_status.setText("История чата очищена")
 
     def check_updates(self):
         result = check_updates()

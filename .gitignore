@@ -46,3 +46,6 @@ backups/
 vosk-model-*/
 *.bin
 *.gguf
+
+data/chat_history.json
+data/memory.json

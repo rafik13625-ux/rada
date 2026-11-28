@@ -22,6 +22,7 @@ from core.ai_service import ask_ollama
 from core.system_commands import handle_system_command
 from services.messenger import MESSENGERS, find_messenger, send_message
 from core.param_commands import ParamCommands
+from services.memory_service import ChatHistory, MemoryService
 
 SETTINGS_FILE = Path(__file__).resolve().parent.parent / "data" / "settings.json"
 
@@ -157,6 +158,8 @@ class Assistant:
         self.journal = JournalService(Path(__file__).resolve().parents[1])
         self.speaker = Speaker()
         self.param_commands = ParamCommands(self, SITES)
+        self.memory = MemoryService(Path(__file__).resolve().parents[1])
+        self.chat_history = ChatHistory(Path(__file__).resolve().parents[1])
 
     def toggle_microphone(self) -> str:
         self.microphone_enabled = not self.microphone_enabled
@@ -255,6 +258,12 @@ class Assistant:
         if param_result is not None:
             self.journal.log(text, "command" if param_result[0] else "error", param_result[1])
             return param_result
+
+        memory_result = self.memory.handle(text)
+
+        if memory_result is not None:
+            self.journal.log(text, "command" if memory_result[0] else "error", memory_result[1])
+            return memory_result
 
         message_result = self._handle_message(text)
 
