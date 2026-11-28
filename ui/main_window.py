@@ -233,6 +233,13 @@ class MainWindow(QWidget):
 
         self._setup_hotkeys()
 
+        from ui.tray import TrayService
+
+        self.tray = TrayService(self)
+        self.tray.microphone_toggled.connect(self.toggle_microphone_from_tray)
+        self.tray.updates_requested.connect(self.check_updates)
+        self.tray.exit_requested.connect(self.exit_from_tray)
+
     def _setup_hotkeys(self):
         def toggle_microphone():
             result = self.assistant.toggle_microphone()

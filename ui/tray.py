@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
@@ -79,7 +79,8 @@ class TrayService(QObject):
         exit_action.triggered.connect(self.exit_requested.emit)
         menu.addAction(exit_action)
 
-        self.tray.setContextMenu(menu)
+        self.menu = menu
+        self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self.on_activated)
 
         if self.tray_available:
