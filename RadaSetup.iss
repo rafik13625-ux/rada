@@ -1,6 +1,7 @@
-﻿[Setup]
+﻿#define AppVersion "0.0.1"
+[Setup]
 AppName=РАДА
-AppVersion=1.0.0
+AppVersion={#AppVersion}
 AppPublisher=Rada
 DefaultDirName={localappdata}\Programs\Rada
 DefaultGroupName=РАДА
@@ -11,7 +12,7 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 UninstallDisplayName=РАДА — голосовой ассистент
 OutputDir=installer
-OutputBaseFilename=RadaSetup
+OutputBaseFilename=RadaSetup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -33,3 +34,4 @@ Name: "{autodesktop}\РАДА"; Filename: "{app}\Rada.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Rada.exe"; Description: "Запустить РАДУ"; Flags: nowait postinstall skipifsilent
+

@@ -34,3 +34,15 @@ data/screenshot_chat.png
 installer/
 
 installer/
+.venv/
+.venv1/
+__pycache__/
+*.pyc
+build/
+dist/
+installer/
+backups/
+.env
+vosk-model-*/
+*.bin
+*.gguf
