@@ -62,20 +62,33 @@ def get_model():
     return _llm
 
 
+def build_messages(text: str, limit: int = 6) -> list[dict]:
+    messages = [{"role": "system", "content": build_system_prompt(SYSTEM_PROMPT)}]
+
+    try:
+        file = Path(__file__).resolve().parent.parent / "data" / "chat_history.json"
+        history = json.loads(file.read_text(encoding="utf-8"))
+    except Exception:
+        history = []
+
+    if history and history[-1].get("who") == "user" and history[-1].get("text") == text:
+        history = history[:-1]
+
+    for item in history[-limit:]:
+        role = {"user": "user", "rada": "assistant"}.get(item.get("who"))
+        content = str(item.get("text", "")).strip()
+        if role and content:
+            messages.append({"role": role, "content": content})
+
+    messages.append({"role": "user", "content": text})
+    return messages
+
+
 def ask_local_ai(text: str) -> dict:
     llm = get_model()
 
     response = llm.create_chat_completion(
-        messages=[
-            {
-                "role": "system",
-                "content": build_system_prompt(SYSTEM_PROMPT),
-            },
-            {
-                "role": "user",
-                "content": text,
-            },
-        ],
+        messages=build_messages(text),
         max_tokens=180,
         temperature=0.3,
     )
