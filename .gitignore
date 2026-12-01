@@ -55,3 +55,9 @@ data/voices/
 
 data/apps_index.json
 data/tts_output/
+
+dist/
+dist_new/
+build/
+build_new/
+*.bak*
