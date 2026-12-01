@@ -165,7 +165,7 @@ def scan_start_apps() -> list[AppEntry]:
         out = subprocess.run(
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
             capture_output=True,
-            timeout=40,
+            timeout=120,
             creationflags=CREATE_NO_WINDOW,
         ).stdout.decode("utf-8", errors="ignore").strip()
 
