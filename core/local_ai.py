@@ -6,7 +6,14 @@ from pathlib import Path
 
 from llama_cpp import Llama
 
-MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+import os as _os
+
+_MODEL_NAME = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+_MODEL_CANDIDATES = (
+    Path(__file__).resolve().parent.parent / "models" / _MODEL_NAME,
+    Path(_os.environ.get("LOCALAPPDATA", ".")) / "Rada" / "models" / _MODEL_NAME,
+)
+MODEL_PATH = next((c for c in _MODEL_CANDIDATES if c.exists()), _MODEL_CANDIDATES[-1])
 
 SYSTEM_PROMPT = """Ты — РАДА, дружелюбный голосовой ассистент на русском языке.
 
