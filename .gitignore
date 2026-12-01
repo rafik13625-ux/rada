@@ -52,3 +52,6 @@ data/memory.json
 data/voices/
 data/voice_reference.wav
 data/voices/
+
+data/apps_index.json
+data/tts_output/
