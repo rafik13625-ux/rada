@@ -129,7 +129,9 @@ def ask_local_ai(text: str) -> dict:
         response = llm.create_chat_completion(
             messages=messages,
             max_tokens=180,
-            temperature=0.6,
+            temperature=0.8,
+            top_p=0.9,
+            repeat_penalty=1.15,
         )
 
     content = response["choices"][0]["message"]["content"].strip()
