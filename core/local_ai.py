@@ -56,7 +56,7 @@ _llm = None
 _lock = threading.RLock()
 
 
-def build_system_prompt(base: str) -> str:
+def _build_with_facts(base: str) -> str:
     try:
         from services.memory_service import MemoryService
 
@@ -75,6 +75,39 @@ def build_system_prompt(base: str) -> str:
         + lines
         + "\n"
     )
+
+
+import datetime as _dt
+
+_START = _dt.datetime.now()
+_WEEKDAYS = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
+
+
+def _day_part(hour: int) -> str:
+    if hour < 5:
+        return "глубокая ночь"
+    if hour < 12:
+        return "утро"
+    if hour < 18:
+        return "день"
+    if hour < 23:
+        return "вечер"
+    return "поздний вечер"
+
+
+def _time_context() -> str:
+    now = _dt.datetime.now()
+    minutes = int((now - _START).total_seconds() // 60)
+    return (
+        f"\nСейчас: {_WEEKDAYS[now.weekday()]}, {now:%H:%M}, {_day_part(now.hour)}. "
+        f"Вы общаетесь уже {minutes} мин. "
+        "Учитывай время, если это уместно (например, ночью можно мягко заметить, что пора отдыхать), "
+        "но не упоминай время в каждом ответе.\n"
+    )
+
+
+def build_system_prompt(base: str) -> str:
+    return _build_with_facts(base) + _time_context()
 
 
 def get_model():
