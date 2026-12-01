@@ -1,0 +1,25 @@
+{
+  "wake_word": "рада",
+  "require_wake_word": true,
+  "vosk_model": "vosk-model-small-ru-0.22",
+  "microphone_device": null,
+  "microphone_enabled": true,
+  "tts_enabled": true,
+  "ollama_enabled": true,
+  "ollama_model": "llama3.2:3b",
+  "ollama_url": "http://localhost:11434/api/chat",
+  "theme_accent": "#7c5cff",
+  "hotkeys": {
+    "микрофон": "ctrl+alt+m",
+    "настройки": "ctrl+alt+o",
+    "перезапусти распознавание": "ctrl+alt+r",
+    "открой пуск": "ctrl+alt+p",
+    "следующее окно": "ctrl+alt+right",
+    "предыдущее окно": "ctrl+alt+left",
+    "спокойной ночи": "ctrl+alt+s"
+  },
+  "start_with_windows": true,
+  "start_minimized": true,
+  "whisper_model": "large-v3",
+  "ai_max_tokens": 180
+}

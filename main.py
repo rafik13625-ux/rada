@@ -29,6 +29,8 @@ def main():
     app.setApplicationName("РАДА")
 
     assistant = Assistant()
+    from services import voice_tts
+    voice_tts.warmup()
     overlay = Overlay()
 
     window = MainWindow(assistant)

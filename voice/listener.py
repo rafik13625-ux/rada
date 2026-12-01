@@ -14,13 +14,25 @@ _MODEL_KEY = None
 _MODEL_LOCK = threading.Lock()
 ROOT = Path(__file__).resolve().parent.parent
 
+APPDATA_MODELS = Path(os.environ.get("APPDATA", ".")) / "Rada" / "models" / "whisper"
+
+
+def whisper_source(name):
+    snaps = ROOT / "models" / "whisper" / f"models--Systran--faster-whisper-{name}" / "snapshots"
+    if snaps.is_dir():
+        found = [p for p in snaps.iterdir() if p.is_dir()]
+        if found:
+            return str(found[0])
+    return name
+
+
 class VoiceListener(QThread):
     partial = pyqtSignal(str)
     phrase = pyqtSignal(str)
     level = pyqtSignal(float)
     error = pyqtSignal(str)
 
-    def __init__(self, model_path: str = "large-v3", parent=None):
+    def __init__(self, model_path: str = "base", parent=None):
         super().__init__(parent)
         self.model_path = model_path if model_path in ("large-v3", "large-v3-turbo", "medium", "small", "base") else "large-v3"
         self._stop_event = threading.Event()
@@ -43,9 +55,9 @@ class VoiceListener(QThread):
                     import gc
                     gc.collect()
                     _MODEL = WhisperModel(
-                        self.model_path, device="cpu", compute_type="int8",
+                        whisper_source(self.model_path), device="cpu", compute_type="int8",
                         cpu_threads=max(1, min(8, os.cpu_count() or 4)),
-                        download_root=str(ROOT / "models" / "whisper"),
+                        download_root=str(APPDATA_MODELS),
                     )
                     _MODEL_KEY = self.model_path
             if self._stop_event.is_set():
@@ -56,6 +68,20 @@ class VoiceListener(QThread):
                 settings = json.loads(settings_path.read_text(encoding="utf-8-sig"))
             device = settings.get("microphone_device")
             device = int(device) if device not in (None, "") else None
+            if device is not None and device < 0:
+                device = None
+            if device is None:
+                default_input = sd.default.device[0]
+                if default_input is None or default_input < 0:
+                    inputs = [
+                        i for i, d in enumerate(sd.query_devices())
+                        if d.get("max_input_channels", 0) > 0
+                    ]
+                    if not inputs:
+                        raise RuntimeError(
+                            "Микрофон не найден: проверьте звук и разрешения Windows"
+                        )
+                    device = inputs[0]
             threshold = float(settings.get("whisper_rms_threshold", 0.012))
             audio = queue.Queue(maxsize=30)
             busy = threading.Event()

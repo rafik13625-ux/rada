@@ -49,3 +49,6 @@ vosk-model-*/
 
 data/chat_history.json
 data/memory.json
+data/voices/
+data/voice_reference.wav
+data/voices/

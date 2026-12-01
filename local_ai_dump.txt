@@ -1,0 +1,120 @@
+﻿from __future__ import annotations
+
+import json
+import threading
+from pathlib import Path
+
+from llama_cpp import Llama
+
+MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+
+SYSTEM_PROMPT = """Ты — РАДА, дружелюбный голосовой ассистент на русском языке.
+
+Отвечай кратко, понятно и по-человечески.
+
+Если пользователь явно просит открыть приложение, сайт, файл, папку или отправить сообщение, верни строго JSON:
+
+{"action": "open_app", "target": "калькулятор"}
+{"action": "open_url", "target": "https://youtube.com"}
+{"action": "send_message", "messenger": "телеграм", "contact": "геко", "message": "тест"}
+
+Во всех остальных случаях просто ответь обычным текстом на русском языке.
+Не используй JSON, если пользователь просто разговаривает.
+"""
+
+_llm = None
+_lock = threading.RLock()
+
+
+def build_system_prompt(base: str) -> str:
+    try:
+        from services.memory_service import MemoryService
+
+        root = Path(__file__).resolve().parent.parent
+        facts = [f for f in MemoryService(root).all_facts() if str(f).strip()]
+    except Exception:
+        return base
+
+    if not facts:
+        return base
+
+    lines = "\n".join(f"- {f}" for f in facts[-20:])
+    return (
+        base
+        + "\nЧто ты знаешь о пользователе (учитывай это в ответах):\n"
+        + lines
+        + "\n"
+    )
+
+
+def get_model():
+    with _lock:
+        return _get_model_locked()
+
+
+def _get_model_locked():
+    global _llm
+
+    if _llm is None:
+        if not MODEL_PATH.exists():
+            raise FileNotFoundError(f"Модель не найдена: {MODEL_PATH}")
+
+        _llm = Llama(
+            model_path=str(MODEL_PATH),
+            n_ctx=4096,
+            n_threads=4,
+            verbose=False,
+        )
+
+    return _llm
+
+
+def build_messages(text: str, limit: int = 6) -> list[dict]:
+    messages = [{"role": "system", "content": build_system_prompt(SYSTEM_PROMPT)}]
+
+    try:
+        file = Path(__file__).resolve().parent.parent / "data" / "chat_history.json"
+        history = json.loads(file.read_text(encoding="utf-8"))
+    except Exception:
+        history = []
+
+    if history and history[-1].get("who") == "user" and history[-1].get("text") == text:
+        history = history[:-1]
+
+    for item in history[-limit:]:
+        role = {"user": "user", "rada": "assistant"}.get(item.get("who"))
+        content = str(item.get("text", "")).strip()
+        if role and content:
+            messages.append({"role": role, "content": content})
+
+    messages.append({"role": "user", "content": text})
+    return messages
+
+
+def ask_local_ai(text: str) -> dict:
+    messages = build_messages(text)
+
+    with _lock:
+        llm = _get_model_locked()
+        response = llm.create_chat_completion(
+            messages=messages,
+            max_tokens=180,
+            temperature=0.3,
+        )
+
+    content = response["choices"][0]["message"]["content"].strip()
+
+    if content.startswith("{") and content.endswith("}"):
+        try:
+            command = json.loads(content)
+
+            if isinstance(command, dict) and command.get("action"):
+                return command
+        except json.JSONDecodeError:
+            pass
+
+    return {
+        "action": "chat",
+        "text": content,
+    }
+

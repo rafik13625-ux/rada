@@ -439,7 +439,7 @@ class MainWindow(QWidget):
 
     def toggle_mic(self, enabled: bool):
         if enabled:
-            self.listener = VoiceListener(self.s.get("whisper_model", "large-v3"), self)
+            self.listener = VoiceListener(self.s.get("whisper_model", "base"), self)
             self.listener.partial.connect(
                 lambda text: self.live.setText(text + "...")
             )
@@ -679,7 +679,7 @@ class MainWindow(QWidget):
         self.f_whisper_model = QComboBox()
         for model_id in ("large-v3", "large-v3-turbo", "medium", "small", "base"):
             self.f_whisper_model.addItem("Whisper " + model_id, model_id)
-        selected = self.f_whisper_model.findData(self.s.get("whisper_model", "large-v3"))
+        selected = self.f_whisper_model.findData(self.s.get("whisper_model", "base"))
         self.f_whisper_model.setCurrentIndex(max(0, selected))
         layout.addWidget(self.f_whisper_model)
         model_hint = self._muted(

@@ -1,0 +1,14 @@
+2026-11-29 21:52:12
+[ OK ] Python - 3.11.9
+[ OK ] Настройки - whisper_model=base, microphone_device=None
+[ OK ] Команды (bindings.json) - команд: 0
+[ OK ] Сценарии - сценариев: 1
+[ OK ] Память - фактов в памяти: 2
+[ OK ] Модель Qwen - qwen2.5-1.5b-instruct-q4_k_m.gguf: 1066 МБ
+[ OK ] Whisper (файлы) - base: 138 МБ
+[ OK ] Обязательные библиотеки - Qt: PyQt6
+[ OK ] Необязательные библиотеки - pyttsx3 (запасная озвучка): есть; TTS/XTTS: есть; torch: есть
+[ OK ] Запись в data/ - запись и замена файлов в data/ работают
+[SKIP] Микрофон - --no-mic
+[WARN] XTTS (образец голоса) - образец 4.6 c, рекомендуется 6-30 c
+Итог: PASS 10, WARN 1, FAIL 0, SKIP 1

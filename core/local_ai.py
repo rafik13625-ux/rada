@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 
 from llama_cpp import Llama
@@ -21,7 +22,31 @@ SYSTEM_PROMPT = """Ты — РАДА, дружелюбный голосовой 
 Не используй JSON, если пользователь просто разговаривает.
 """
 
+PERSONA_FILE = Path(__file__).resolve().parent.parent / "data" / "persona.txt"
+
+COMMAND_RULES = "\n".join([
+    "Если пользователь явно просит открыть приложение, сайт, файл, папку или отправить сообщение, верни строго JSON:",
+    "",
+    '{"action": "open_app", "target": "калькулятор"}',
+    '{"action": "open_url", "target": "https://youtube.com"}',
+    '{"action": "send_message", "messenger": "телеграм", "contact": "геко", "message": "тест"}',
+    "",
+    "Во всех остальных случаях (приветствие, «как дела», вопросы, болтовня) отвечай обычным текстом, в характере.",
+    "Никогда не пиши «не могу понять запрос»: если не уверена, просто поддержи разговор.",
+    "Не используй JSON, если пользователь просто разговаривает.",
+])
+
+
+def load_persona() -> str:
+    try:
+        persona = PERSONA_FILE.read_text(encoding="utf-8").strip()
+    except Exception:
+        return SYSTEM_PROMPT
+    return persona + "\n\n" + COMMAND_RULES
+
+
 _llm = None
+_lock = threading.RLock()
 
 
 def build_system_prompt(base: str) -> str:
@@ -46,6 +71,11 @@ def build_system_prompt(base: str) -> str:
 
 
 def get_model():
+    with _lock:
+        return _get_model_locked()
+
+
+def _get_model_locked():
     global _llm
 
     if _llm is None:
@@ -63,7 +93,7 @@ def get_model():
 
 
 def build_messages(text: str, limit: int = 6) -> list[dict]:
-    messages = [{"role": "system", "content": build_system_prompt(SYSTEM_PROMPT)}]
+    messages = [{"role": "system", "content": build_system_prompt(load_persona())}]
 
     try:
         file = Path(__file__).resolve().parent.parent / "data" / "chat_history.json"
@@ -85,13 +115,15 @@ def build_messages(text: str, limit: int = 6) -> list[dict]:
 
 
 def ask_local_ai(text: str) -> dict:
-    llm = get_model()
+    messages = build_messages(text)
 
-    response = llm.create_chat_completion(
-        messages=build_messages(text),
-        max_tokens=180,
-        temperature=0.3,
-    )
+    with _lock:
+        llm = _get_model_locked()
+        response = llm.create_chat_completion(
+            messages=messages,
+            max_tokens=180,
+            temperature=0.6,
+        )
 
     content = response["choices"][0]["message"]["content"].strip()
 

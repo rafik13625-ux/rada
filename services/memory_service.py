@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import re
 import threading
+import time
 from pathlib import Path
 
 MAX_HISTORY = 300
@@ -23,7 +24,14 @@ def _write_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    for attempt in range(6):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.1 * (attempt + 1))
 
 
 class ChatHistory:

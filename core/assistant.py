@@ -114,6 +114,8 @@ class Speaker:
             text = self.queue.get()
 
             try:
+                if _XTTS.get("missing"):
+                    raise LookupError("XTTS отключён")
                 from services.voice_tts import speak_with_voice
                 import sounddevice as sd
                 import soundfile as sf
@@ -123,7 +125,13 @@ class Speaker:
                 sd.play(audio, rate)
                 sd.wait()
                 continue
+            except LookupError:
+                pass
+            except ImportError as e:
+                _XTTS["missing"] = True
+                _log(f"XTTS не установлен, дальше только pyttsx3: {e}")
             except Exception as e:
+                _log(f"XTTS ошибка, включаю pyttsx3: {e}")
                 print(f"[voice] XTTS недоступен, включаю pyttsx3: {e}")
 
             try:
@@ -142,6 +150,20 @@ class Speaker:
                 engine.runAndWait()
             except Exception as e:
                 print(f"[tts] ошибка: {e}")
+
+
+_XTTS = {}
+
+
+def _log(msg):
+    try:
+        import os, time
+        folder = os.path.join(os.environ.get("APPDATA", "."), "Rada")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "rada.log"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except Exception:
+        pass
 
 
 class Assistant:

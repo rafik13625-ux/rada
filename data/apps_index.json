@@ -1,5 +1,5 @@
 {
-  "scanned_at": 1795810304.0027266,
+  "scanned_at": 1795974368.9830043,
   "apps": [
     {
       "name": "7-Zip File Manager",
@@ -375,7 +375,7 @@
     {
       "name": "Inno Setup Compiler",
       "kind": "startapps",
-      "target": "JR.InnoSetup.IDE.6",
+      "target": "JR.InnoSetup.IDE.7-x64",
       "source": "Пуск",
       "norm": "ino setup kompiler"
     },
