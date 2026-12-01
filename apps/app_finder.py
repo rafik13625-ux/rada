@@ -328,6 +328,11 @@ class AppIndex:
     def rescan(self) -> int:
         apps = scan_all()
 
+        if self.apps and len(apps) < len(self.apps) * 0.7:
+            print(f"[apps] rescan found {len(apps)} vs {len(self.apps)} cached, keeping old cache")
+            return len(self.apps)
+
+
         with self._lock:
             self.apps = apps
             self.scanned_at = time.time()
