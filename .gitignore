@@ -61,3 +61,6 @@ dist_new/
 build/
 build_new/
 *.bak*
+
+dist_light/
+build_light/

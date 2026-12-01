@@ -53,7 +53,11 @@ if data_dir.is_dir():
 models_dir = ROOT / "models"
 qwen_file = models_dir / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
 
-if qwen_file.is_file():
+import os
+
+# Qwen по умолчанию не пакуем: модель берётся из %LOCALAPPDATA%/Rada/models.
+# Полная сборка: $env:RADA_BUNDLE_QWEN = "1"
+if qwen_file.is_file() and os.environ.get("RADA_BUNDLE_QWEN") == "1":
     datas.append((str(qwen_file), "models"))
 
 whisper_base = (
