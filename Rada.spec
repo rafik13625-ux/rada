@@ -33,6 +33,10 @@ SKIP_DATA = {
     "chat_history.json", "chat_history.tmp",
     "memory.json", "memory.tmp", "voice_reference.wav",
 }
+import os as _os
+BUNDLE_XTTS = _os.environ.get("RADA_BUNDLE_XTTS") == "1"
+if BUNDLE_XTTS:
+    SKIP_DATA = SKIP_DATA - {"voice_reference.wav"}
 data_dir = ROOT / "data"
 
 if data_dir.is_dir():
@@ -173,6 +177,12 @@ excludes += [
     "llvmlite", "sklearn", "matplotlib", "scipy", "tkinter",
 ]
 
+if BUNDLE_XTTS:
+    for _n in ("torch", "torchaudio", "TTS", "transformers", "librosa",
+               "numba", "llvmlite", "sklearn", "matplotlib", "scipy"):
+        while _n in excludes:
+            excludes.remove(_n)
+
 def has_module(name):
     try:
         return find_spec(name) is not None
@@ -187,6 +197,17 @@ for name in (
 ):
     if has_module(name):
         hiddenimports.append(name)
+
+if BUNDLE_XTTS:
+    from PyInstaller.utils.hooks import collect_all
+    for _pkg in ("TTS", "trainer", "coqpit", "librosa", "transformers",
+                 "tokenizers", "torchcodec", "inflect", "num2words",
+                 "ko_speech_tools", "jieba", "pypinyin", "hangul_romanize"):
+        if has_module(_pkg):
+            _d, _b, _h = collect_all(_pkg)
+            datas += _d
+            binaries += _b
+            hiddenimports += _h
 
 # Убираем полностью совпадающие записи.
 datas = list(dict.fromkeys(datas))

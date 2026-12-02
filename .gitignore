@@ -64,3 +64,9 @@ build_new/
 
 dist_light/
 build_light/
+dist_xtts/
+build_xtts/
+patch_spec_xtts.py
+dist_xtts/
+build_xtts/
+patch_spec_xtts.py
