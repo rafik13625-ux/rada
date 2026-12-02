@@ -1,4 +1,4 @@
-﻿#define AppVersion "0.0.1"
+﻿#define AppVersion "0.0.3"
 [Setup]
 AppName=РАДА
 AppVersion={#AppVersion}
