@@ -70,3 +70,6 @@ patch_spec_xtts.py
 dist_xtts/
 build_xtts/
 patch_spec_xtts.py
+dist_small/
+dist_*/
+build_*/
